@@ -15,4 +15,8 @@ public final class Constants {
     public static final int PADDLE_SPEED = 8;
     public static final int PADDLE_START_X = (CANVAS_WIDTH - PADDLE_WIDTH) / 2;
     public static final int PADDLE_MAX_X = CANVAS_WIDTH - PADDLE_WIDTH;
+
+    public static final int BALL_RADIUS = 8;
+    public static final int BALL_DIAMETER = BALL_RADIUS * 2;
+    public static final double BALL_BASE_SPEED = 6.0;
 }
