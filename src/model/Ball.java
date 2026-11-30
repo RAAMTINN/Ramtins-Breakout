@@ -29,6 +29,23 @@ public class Ball {
         this.vy = -Constants.BALL_BASE_SPEED * Math.cos(angle);
     }
 
+    public void bounceOffPaddle(Paddle paddle) {
+        double paddleCenter = paddle.getX() + paddle.getWidth() / 2.0;
+        double ballCenter = this.x + this.radius;
+        double deltaX = ballCenter - paddleCenter;
+        double halfWidth = paddle.getWidth() / 2.0;
+
+        double offset = deltaX / halfWidth;
+        offset = Math.max(-1.0, Math.min(1.0, offset));
+
+        double angle = offset * Math.toRadians(Constants.MAX_BOUNCE_ANGLE_DEG);
+        double speed = Math.hypot(this.vx, this.vy);
+
+        this.vx = speed * Math.sin(angle);
+        this.vy = -Math.abs(speed * Math.cos(angle));
+        this.y = paddle.getY() - this.diameter;
+    }
+
     public void move() {
         x += vx;
         y += vy;

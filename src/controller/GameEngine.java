@@ -12,6 +12,7 @@ public class GameEngine extends BreakoutCanvas {
     private Paddle paddle;
     private Ball ball;
     private GameState gameState;
+    private int lives;
     private boolean leftPressed = false;
     private boolean rightPressed = false;
 
@@ -20,17 +21,19 @@ public class GameEngine extends BreakoutCanvas {
         initCanvas();
         paddle = new Paddle();
         ball = new Ball(paddle);
+        lives = Constants.INITIAL_LIVES;
         gameState = GameState.READY;
 
-        createEntitiesView(paddle, ball);
+        createEntitiesView(paddle, ball, lives);
         addKeyListeners();
     }
 
     @Override
     public void run() {
+        resizeToExactCanvas();
         while (true) {
             updateGame();
-            render(paddle, ball);
+            render(paddle, ball, lives);
             pause(Constants.TICK_DELAY_MS);
         }
     }
@@ -49,27 +52,44 @@ public class GameEngine extends BreakoutCanvas {
             ball.resetOnPaddle(paddle);
         } else if (gameState == GameState.RUNNING) {
             ball.move();
-            checkWallCollisions();
+            checkCollisions();
         }
     }
 
-    private void checkWallCollisions() {
+    private void checkCollisions() {
         if (ball.getX() <= 0) {
             ball.setX(0);
             ball.reverseX();
-        }
-        if (ball.getX() + ball.getDiameter() >= Constants.CANVAS_WIDTH) {
+        } else if (ball.getX() + ball.getDiameter() >= Constants.CANVAS_WIDTH) {
             ball.setX(Constants.CANVAS_WIDTH - ball.getDiameter());
             ball.reverseX();
         }
+
         if (ball.getY() <= Constants.HUD_HEIGHT) {
             ball.setY(Constants.HUD_HEIGHT);
             ball.reverseY();
         }
-        if (ball.getY() + ball.getDiameter() >= Constants.CANVAS_HEIGHT) {
-            gameState = GameState.READY;
-            ball.resetOnPaddle(paddle);
+
+        if (ball.getVy() > 0 && isCollidingWithPaddle()) {
+            ball.bounceOffPaddle(paddle);
         }
+
+        if (ball.getY() + ball.getDiameter() > Constants.CANVAS_HEIGHT) {
+            lives--;
+            if (lives > 0) {
+                gameState = GameState.READY;
+                ball.resetOnPaddle(paddle);
+            } else {
+                gameState = GameState.GAME_OVER;
+            }
+        }
+    }
+
+    private boolean isCollidingWithPaddle() {
+        return ball.getX() + ball.getDiameter() >= paddle.getX() &&
+                ball.getX() <= paddle.getX() + paddle.getWidth() &&
+                ball.getY() + ball.getDiameter() >= paddle.getY() &&
+                ball.getY() <= paddle.getY() + paddle.getHeight();
     }
 
     @Override
