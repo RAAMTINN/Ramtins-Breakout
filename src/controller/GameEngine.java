@@ -1,31 +1,51 @@
 package controller;
 
 import model.Ball;
+import model.Brick;
 import model.GameState;
 import model.Paddle;
+import storage.HighScoreStorage;
+import storage.InMemoryScoreStorage;
 import util.Constants;
 import view.BreakoutCanvas;
 
 import java.awt.event.KeyEvent;
+import java.util.ArrayList;
+import java.util.List;
 
 public class GameEngine extends BreakoutCanvas {
     private Paddle paddle;
     private Ball ball;
+    private List<Brick> bricks;
+    private HighScoreStorage scoreStorage;
     private GameState gameState;
+
     private int lives;
+    private int score;
     private boolean leftPressed = false;
     private boolean rightPressed = false;
 
     @Override
     public void init() {
         initCanvas();
+        scoreStorage = new InMemoryScoreStorage();
+        initGameEntities();
+        createEntitiesView(paddle, ball, bricks, lives, score, scoreStorage.loadHighScore());
+        addKeyListeners();
+    }
+
+    private void initGameEntities() {
         paddle = new Paddle();
         ball = new Ball(paddle);
+        bricks = new ArrayList<>();
+        for (int r = 0; r < Constants.BRICK_ROWS; r++) {
+            for (int c = 0; c < Constants.BRICK_COLS; c++) {
+                bricks.add(new Brick(r, c));
+            }
+        }
         lives = Constants.INITIAL_LIVES;
+        score = 0;
         gameState = GameState.READY;
-
-        createEntitiesView(paddle, ball, lives);
-        addKeyListeners();
     }
 
     @Override
@@ -33,7 +53,7 @@ public class GameEngine extends BreakoutCanvas {
         resizeToExactCanvas();
         while (true) {
             updateGame();
-            render(paddle, ball, lives);
+            render(paddle, ball, bricks, lives, score, scoreStorage.loadHighScore());
             pause(Constants.TICK_DELAY_MS);
         }
     }
@@ -70,9 +90,12 @@ public class GameEngine extends BreakoutCanvas {
             ball.reverseY();
         }
 
-        if (ball.getVy() > 0 && isCollidingWithPaddle()) {
+        if (ball.getVy() > 0 && isColliding(ball.getX(), ball.getY(), ball.getDiameter(), ball.getDiameter(),
+                paddle.getX(), paddle.getY(), paddle.getWidth(), paddle.getHeight())) {
             ball.bounceOffPaddle(paddle);
         }
+
+        checkBrickCollisions();
 
         if (ball.getY() + ball.getDiameter() > Constants.CANVAS_HEIGHT) {
             lives--;
@@ -80,16 +103,65 @@ public class GameEngine extends BreakoutCanvas {
                 gameState = GameState.READY;
                 ball.resetOnPaddle(paddle);
             } else {
+                scoreStorage.saveHighScore(score);
                 gameState = GameState.GAME_OVER;
             }
         }
     }
 
-    private boolean isCollidingWithPaddle() {
-        return ball.getX() + ball.getDiameter() >= paddle.getX() &&
-                ball.getX() <= paddle.getX() + paddle.getWidth() &&
-                ball.getY() + ball.getDiameter() >= paddle.getY() &&
-                ball.getY() <= paddle.getY() + paddle.getHeight();
+    private void checkBrickCollisions() {
+        double ballLeft = ball.getX();
+        double ballRight = ballLeft + ball.getDiameter();
+        double ballTop = ball.getY();
+        double ballBottom = ballTop + ball.getDiameter();
+
+        for (Brick brick : bricks) {
+            if (brick.isDestroyed()) continue;
+
+            double brickLeft = brick.getX();
+            double brickRight = brickLeft + brick.getWidth();
+            double brickTop = brick.getY();
+            double brickBottom = brickTop + brick.getHeight();
+
+            if (isColliding(ballLeft, ballTop, ball.getDiameter(), ball.getDiameter(),
+                    brickLeft, brickTop, brick.getWidth(), brick.getHeight())) {
+
+                double overlapLeft = ballRight - brickLeft;
+                double overlapRight = brickRight - ballLeft;
+                double overlapTop = ballBottom - brickTop;
+                double overlapBottom = brickBottom - ballTop;
+
+                double minOverlapX = Math.min(overlapLeft, overlapRight);
+                double minOverlapY = Math.min(overlapTop, overlapBottom);
+
+                if (minOverlapX < minOverlapY) {
+                    ball.reverseX();
+                } else {
+                    ball.reverseY();
+                }
+
+                score += brick.hit();
+                scoreStorage.saveHighScore(score);
+
+                if (allBricksDestroyed()) {
+                    gameState = GameState.VICTORY;
+                }
+                break;
+            }
+        }
+    }
+
+    private boolean allBricksDestroyed() {
+        for (Brick brick : bricks) {
+            if (!brick.isDestroyed()) return false;
+        }
+        return true;
+    }
+
+    private boolean isColliding(double x1, double y1, double w1, double h1,
+                                double x2, double y2, double w2, double h2) {
+        return x1 + w1 >= x2 && x1 <= x2 + w2 &&
+                y1 + h1 >= y2 && y1 <= y2 + h2;
     }
 
     @Override
@@ -116,6 +188,7 @@ public class GameEngine extends BreakoutCanvas {
     }
 
     public static void main(String[] args) {
+        System.setProperty("sun.java2d.uiScale", "1.0");
         new GameEngine().start(args);
     }
 }

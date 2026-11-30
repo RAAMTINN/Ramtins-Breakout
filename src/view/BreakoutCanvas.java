@@ -5,6 +5,7 @@ import acm.graphics.GOval;
 import acm.graphics.GRect;
 import acm.program.GraphicsProgram;
 import model.Ball;
+import model.Brick;
 import model.Paddle;
 import util.Constants;
 
@@ -12,16 +13,26 @@ import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.Window;
+import java.util.ArrayList;
+import java.util.List;
 import javax.swing.SwingUtilities;
 
 public class BreakoutCanvas extends GraphicsProgram {
-    // کتابخانه ACM به صورت خودکار این دو ثابت را برای تنظیم بوم داخلی می‌خواند
     public static final int APPLICATION_WIDTH = Constants.CANVAS_WIDTH;
     public static final int APPLICATION_HEIGHT = Constants.CANVAS_HEIGHT;
+
+    private static final Color[] ROW_COLORS = {
+            new Color(231, 76, 60),
+            new Color(230, 126, 34),
+            new Color(241, 196, 15),
+            new Color(46, 204, 113),
+            new Color(52, 152, 219)
+    };
 
     private GRect paddleRect;
     private GOval ballOval;
     private GLabel hudLabel;
+    private final List<GRect> brickRects = new ArrayList<>();
 
     public void initCanvas() {
         setBackground(new Color(20, 24, 35));
@@ -37,17 +48,27 @@ public class BreakoutCanvas extends GraphicsProgram {
         }
     }
 
-    public void createEntitiesView(Paddle paddle, Ball ball, int lives) {
+    public void createEntitiesView(Paddle paddle, Ball ball, List<Brick> bricks, int lives, int score, int highScore) {
         GRect hudBg = new GRect(0, 0, Constants.CANVAS_WIDTH, Constants.HUD_HEIGHT);
         hudBg.setFilled(true);
         hudBg.setFillColor(new Color(32, 38, 54));
         hudBg.setColor(new Color(60, 70, 95));
         add(hudBg);
 
-        hudLabel = new GLabel("Lives: " + lives, 15, 23);
-        hudLabel.setFont(new Font("SansSerif", Font.BOLD, 16));
+        hudLabel = new GLabel(formatHudText(lives, score, highScore), 15, 23);
+        hudLabel.setFont(new Font("SansSerif", Font.BOLD, 15));
         hudLabel.setColor(Color.WHITE);
         add(hudLabel);
+
+        brickRects.clear();
+        for (Brick brick : bricks) {
+            GRect rect = new GRect(brick.getX(), brick.getY(), brick.getWidth(), brick.getHeight());
+            rect.setFilled(true);
+            rect.setFillColor(ROW_COLORS[brick.getRow() % ROW_COLORS.length]);
+            rect.setColor(new Color(20, 24, 35));
+            add(rect);
+            brickRects.add(rect);
+        }
 
         paddleRect = new GRect(paddle.getX(), paddle.getY(), paddle.getWidth(), paddle.getHeight());
         paddleRect.setFilled(true);
@@ -62,15 +83,22 @@ public class BreakoutCanvas extends GraphicsProgram {
         add(ballOval);
     }
 
-    public void render(Paddle paddle, Ball ball, int lives) {
+    public void render(Paddle paddle, Ball ball, List<Brick> bricks, int lives, int score, int highScore) {
         if (paddleRect != null) {
             paddleRect.setLocation(paddle.getX(), paddle.getY());
         }
         if (ballOval != null) {
             ballOval.setLocation(ball.getX(), ball.getY());
         }
-        if (hudLabel != null) {
-            hudLabel.setLabel("Lives: " + lives);
+        for (int i = 0; i < bricks.size(); i++) {
+            brickRects.get(i).setVisible(!bricks.get(i).isDestroyed());
         }
+        if (hudLabel != null) {
+            hudLabel.setLabel(formatHudText(lives, score, highScore));
+        }
+    }
+
+    private String formatHudText(int lives, int score, int highScore) {
+        return String.format("Lives: %d    |    Score: %d    |    High Score: %d", lives, score, highScore);
     }
 }

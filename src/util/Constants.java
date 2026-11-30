@@ -21,5 +21,17 @@ public final class Constants {
     public static final int BALL_DIAMETER = BALL_RADIUS * 2;
     public static final double BALL_BASE_SPEED = 6.0;
 
+    public static final int BRICK_ROWS = 5;
+    public static final int BRICK_COLS = 8;
+    public static final int TOTAL_BRICKS = BRICK_ROWS * BRICK_COLS;
+    public static final int BRICK_WIDTH = 85;
+    public static final int BRICK_HEIGHT = 25;
+    public static final int BRICK_GAP = 6;
+    public static final int BRICK_OFFSET_X = 39;
+    public static final int BRICK_OFFSET_Y = 60;
+    public static final int BRICK_STEP_X = BRICK_WIDTH + BRICK_GAP; // 91
+    public static final int BRICK_STEP_Y = BRICK_HEIGHT + BRICK_GAP; // 31
+    public static final int BRICK_POINTS = 100;
+
     public static final int INITIAL_LIVES = 3;
 }
