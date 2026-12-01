@@ -30,6 +30,8 @@ public class BreakoutCanvas extends GraphicsProgram {
             new Color(52, 152, 219)
     };
 
+    private static final Color DAMAGED_BRICK_COLOR = new Color(140, 40, 35);
+
     private GRect paddleRect;
     private GOval ballOval;
     private GLabel hudLabel;
@@ -67,7 +69,7 @@ public class BreakoutCanvas extends GraphicsProgram {
             GRect rect = new GRect(brick.getX(), brick.getY(), brick.getWidth(), brick.getHeight());
             rect.setFilled(true);
             rect.setFillColor(ROW_COLORS[brick.getRow() % ROW_COLORS.length]);
-            rect.setColor(new Color(20, 24, 35));
+            rect.setColor(brick.getRow() == 0 ? Color.WHITE : new Color(20, 24, 35));
             add(rect);
             brickRects.add(rect);
         }
@@ -99,7 +101,19 @@ public class BreakoutCanvas extends GraphicsProgram {
             ballOval.setLocation(ball.getX(), ball.getY());
         }
         for (int i = 0; i < bricks.size(); i++) {
-            brickRects.get(i).setVisible(!bricks.get(i).isDestroyed());
+            Brick brick = bricks.get(i);
+            GRect rect = brickRects.get(i);
+            rect.setVisible(!brick.isDestroyed());
+
+            if (!brick.isDestroyed()) {
+                if (brick.isDamaged()) {
+                    rect.setFillColor(DAMAGED_BRICK_COLOR);
+                    rect.setColor(Color.LIGHT_GRAY);
+                } else {
+                    rect.setFillColor(ROW_COLORS[brick.getRow() % ROW_COLORS.length]);
+                    rect.setColor(brick.getRow() == 0 ? Color.WHITE : new Color(20, 24, 35));
+                }
+            }
         }
         if (hudLabel != null) {
             hudLabel.setLabel(formatHudText(lives, score, highScore));

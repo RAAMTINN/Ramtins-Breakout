@@ -119,6 +119,9 @@ public class GameEngine extends BreakoutCanvas {
         double ballTop = ball.getY();
         double ballBottom = ballTop + ball.getDiameter();
 
+        Brick bestBrick = null;
+        double maxOverlapArea = 0;
+
         for (Brick brick : bricks) {
             if (brick.isDestroyed()) continue;
 
@@ -130,27 +133,52 @@ public class GameEngine extends BreakoutCanvas {
             if (isColliding(ballLeft, ballTop, ball.getDiameter(), ball.getDiameter(),
                     brickLeft, brickTop, brick.getWidth(), brick.getHeight())) {
 
-                double overlapLeft = ballRight - brickLeft;
-                double overlapRight = brickRight - ballLeft;
-                double overlapTop = ballBottom - brickTop;
-                double overlapBottom = brickBottom - ballTop;
+                double overlapX = Math.min(ballRight, brickRight) - Math.max(ballLeft, brickLeft);
+                double overlapY = Math.min(ballBottom, brickBottom) - Math.max(ballTop, brickTop);
+                double overlapArea = overlapX * overlapY;
 
-                double minOverlapX = Math.min(overlapLeft, overlapRight);
-                double minOverlapY = Math.min(overlapTop, overlapBottom);
+                if (overlapArea > maxOverlapArea) {
+                    maxOverlapArea = overlapArea;
+                    bestBrick = brick;
+                }
+            }
+        }
 
-                if (minOverlapX < minOverlapY) {
-                    ball.reverseX();
+        if (bestBrick != null) {
+            double brickLeft = bestBrick.getX();
+            double brickRight = brickLeft + bestBrick.getWidth();
+            double brickTop = bestBrick.getY();
+            double brickBottom = brickTop + bestBrick.getHeight();
+
+            double overlapLeft = ballRight - brickLeft;
+            double overlapRight = brickRight - ballLeft;
+            double overlapTop = ballBottom - brickTop;
+            double overlapBottom = brickBottom - ballTop;
+
+            double minOverlapX = Math.min(overlapLeft, overlapRight);
+            double minOverlapY = Math.min(overlapTop, overlapBottom);
+
+            if (minOverlapX < minOverlapY) {
+                if (ballLeft < brickLeft) {
+                    ball.setX(brickLeft - ball.getDiameter());
                 } else {
-                    ball.reverseY();
+                    ball.setX(brickRight);
                 }
-
-                score += brick.hit();
-                scoreStorage.saveHighScore(score);
-
-                if (allBricksDestroyed()) {
-                    gameState = GameState.VICTORY;
+                ball.reverseX();
+            } else {
+                if (ballTop < brickTop) {
+                    ball.setY(brickTop - ball.getDiameter());
+                } else {
+                    ball.setY(brickBottom);
                 }
-                break;
+                ball.reverseY();
+            }
+
+            score += bestBrick.hit();
+            scoreStorage.saveHighScore(score);
+
+            if (allBricksDestroyed()) {
+                gameState = GameState.VICTORY;
             }
         }
     }
