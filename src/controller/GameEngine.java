@@ -29,15 +29,19 @@ public class GameEngine extends BreakoutCanvas {
     public void init() {
         initCanvas();
         scoreStorage = new InMemoryScoreStorage();
-        initGameEntities();
+        paddle = new Paddle();
+        ball = new Ball(paddle);
+        bricks = new ArrayList<>();
+        resetGame();
+
         createEntitiesView(paddle, ball, bricks, lives, score, scoreStorage.loadHighScore());
         addKeyListeners();
     }
 
-    private void initGameEntities() {
-        paddle = new Paddle();
-        ball = new Ball(paddle);
-        bricks = new ArrayList<>();
+    private void resetGame() {
+        paddle.reset();
+        ball.resetOnPaddle(paddle);
+        bricks.clear();
         for (int r = 0; r < Constants.BRICK_ROWS; r++) {
             for (int c = 0; c < Constants.BRICK_COLS; c++) {
                 bricks.add(new Brick(r, c));
@@ -53,7 +57,7 @@ public class GameEngine extends BreakoutCanvas {
         resizeToExactCanvas();
         while (true) {
             updateGame();
-            render(paddle, ball, bricks, lives, score, scoreStorage.loadHighScore());
+            render(paddle, ball, bricks, lives, score, scoreStorage.loadHighScore(), gameState);
             pause(Constants.TICK_DELAY_MS);
         }
     }
@@ -121,7 +125,7 @@ public class GameEngine extends BreakoutCanvas {
             double brickLeft = brick.getX();
             double brickRight = brickLeft + brick.getWidth();
             double brickTop = brick.getY();
-            double brickBottom = brickTop + brick.getHeight();
+            double brickBottom = brickBottom = brickTop + brick.getHeight();
 
             if (isColliding(ballLeft, ballTop, ball.getDiameter(), ball.getDiameter(),
                     brickLeft, brickTop, brick.getWidth(), brick.getHeight())) {
@@ -174,6 +178,14 @@ public class GameEngine extends BreakoutCanvas {
         } else if (code == KeyEvent.VK_SPACE && gameState == GameState.READY) {
             gameState = GameState.RUNNING;
             ball.launch();
+        } else if (code == KeyEvent.VK_P) {
+            if (gameState == GameState.RUNNING) {
+                gameState = GameState.PAUSED;
+            } else if (gameState == GameState.PAUSED) {
+                gameState = GameState.RUNNING;
+            }
+        } else if (code == KeyEvent.VK_R) {
+            resetGame();
         }
     }
 

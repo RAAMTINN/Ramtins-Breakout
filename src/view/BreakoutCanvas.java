@@ -6,6 +6,7 @@ import acm.graphics.GRect;
 import acm.program.GraphicsProgram;
 import model.Ball;
 import model.Brick;
+import model.GameState;
 import model.Paddle;
 import util.Constants;
 
@@ -32,6 +33,7 @@ public class BreakoutCanvas extends GraphicsProgram {
     private GRect paddleRect;
     private GOval ballOval;
     private GLabel hudLabel;
+    private GLabel statusLabel;
     private final List<GRect> brickRects = new ArrayList<>();
 
     public void initCanvas() {
@@ -81,9 +83,15 @@ public class BreakoutCanvas extends GraphicsProgram {
         ballOval.setFillColor(new Color(255, 215, 0));
         ballOval.setColor(Color.WHITE);
         add(ballOval);
+
+        statusLabel = new GLabel("");
+        statusLabel.setFont(new Font("SansSerif", Font.BOLD, 24));
+        statusLabel.setColor(Color.WHITE);
+        add(statusLabel);
     }
 
-    public void render(Paddle paddle, Ball ball, List<Brick> bricks, int lives, int score, int highScore) {
+    public void render(Paddle paddle, Ball ball, List<Brick> bricks,
+                       int lives, int score, int highScore, GameState state) {
         if (paddleRect != null) {
             paddleRect.setLocation(paddle.getX(), paddle.getY());
         }
@@ -96,6 +104,42 @@ public class BreakoutCanvas extends GraphicsProgram {
         if (hudLabel != null) {
             hudLabel.setLabel(formatHudText(lives, score, highScore));
         }
+        updateStatusMessage(state, score);
+    }
+
+    private void updateStatusMessage(GameState state, int score) {
+        if (statusLabel == null) return;
+
+        switch (state) {
+            case READY:
+                statusLabel.setColor(new Color(200, 220, 255));
+                setCenteredStatus("Press SPACE to Launch");
+                break;
+            case PAUSED:
+                statusLabel.setColor(new Color(241, 196, 15));
+                setCenteredStatus("PAUSED - Press P to Resume");
+                break;
+            case GAME_OVER:
+                statusLabel.setColor(new Color(231, 76, 60));
+                setCenteredStatus("GAME OVER! Score: " + score + " | Press R to Restart");
+                break;
+            case VICTORY:
+                statusLabel.setColor(new Color(46, 204, 113));
+                setCenteredStatus("VICTORY! Score: " + score + " | Press R to Play Again");
+                break;
+            case RUNNING:
+            default:
+                statusLabel.setVisible(false);
+                break;
+        }
+    }
+
+    private void setCenteredStatus(String text) {
+        statusLabel.setLabel(text);
+        double x = (Constants.CANVAS_WIDTH - statusLabel.getWidth()) / 2.0;
+        double y = (Constants.CANVAS_HEIGHT / 2.0) + 40;
+        statusLabel.setLocation(x, y);
+        statusLabel.setVisible(true);
     }
 
     private String formatHudText(int lives, int score, int highScore) {
