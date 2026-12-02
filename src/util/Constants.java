@@ -34,4 +34,6 @@ public final class Constants {
     public static final int BRICK_POINTS = 100;
 
     public static final int INITIAL_LIVES = 3;
+
+    public static final String HIGH_SCORE_FILE = "highscore.txt";
 }

@@ -4,6 +4,7 @@ import model.Ball;
 import model.Brick;
 import model.GameState;
 import model.Paddle;
+import storage.FileScoreStorage;
 import storage.HighScoreStorage;
 import storage.InMemoryScoreStorage;
 import util.Constants;
@@ -17,9 +18,13 @@ public class GameEngine extends BreakoutCanvas {
     private Paddle paddle;
     private Ball ball;
     private List<Brick> bricks;
-    private HighScoreStorage scoreStorage;
-    private GameState gameState;
 
+    private HighScoreStorage inMemoryStorage;
+    private HighScoreStorage fileStorage;
+    private HighScoreStorage activeStorage;
+    private boolean usingFileStorage = false;
+
+    private GameState gameState;
     private int lives;
     private int score;
     private boolean leftPressed = false;
@@ -28,13 +33,16 @@ public class GameEngine extends BreakoutCanvas {
     @Override
     public void init() {
         initCanvas();
-        scoreStorage = new InMemoryScoreStorage();
+        inMemoryStorage = new InMemoryScoreStorage();
+        fileStorage = new FileScoreStorage();
+        activeStorage = inMemoryStorage;
+
         paddle = new Paddle();
         ball = new Ball(paddle);
         bricks = new ArrayList<>();
         resetGame();
 
-        createEntitiesView(paddle, ball, bricks, lives, score, scoreStorage.loadHighScore());
+        createEntitiesView(paddle, ball, bricks, lives, score, activeStorage.loadHighScore(), getStorageModeLabel());
         addKeyListeners();
     }
 
@@ -52,12 +60,22 @@ public class GameEngine extends BreakoutCanvas {
         gameState = GameState.READY;
     }
 
+    private void toggleScoreStorage() {
+        usingFileStorage = !usingFileStorage;
+        activeStorage = usingFileStorage ? fileStorage : inMemoryStorage;
+        activeStorage.saveHighScore(score);
+    }
+
+    private String getStorageModeLabel() {
+        return usingFileStorage ? "File" : "Memory";
+    }
+
     @Override
     public void run() {
         resizeToExactCanvas();
         while (true) {
             updateGame();
-            render(paddle, ball, bricks, lives, score, scoreStorage.loadHighScore(), gameState);
+            render(paddle, ball, bricks, lives, score, activeStorage.loadHighScore(), getStorageModeLabel(), gameState);
             pause(Constants.TICK_DELAY_MS);
         }
     }
@@ -107,7 +125,7 @@ public class GameEngine extends BreakoutCanvas {
                 gameState = GameState.READY;
                 ball.resetOnPaddle(paddle);
             } else {
-                scoreStorage.saveHighScore(score);
+                activeStorage.saveHighScore(score);
                 gameState = GameState.GAME_OVER;
             }
         }
@@ -128,7 +146,7 @@ public class GameEngine extends BreakoutCanvas {
             double brickLeft = brick.getX();
             double brickRight = brickLeft + brick.getWidth();
             double brickTop = brick.getY();
-            double brickBottom = brickBottom = brickTop + brick.getHeight();
+            double brickBottom = brickTop + brick.getHeight();
 
             if (isColliding(ballLeft, ballTop, ball.getDiameter(), ball.getDiameter(),
                     brickLeft, brickTop, brick.getWidth(), brick.getHeight())) {
@@ -175,7 +193,7 @@ public class GameEngine extends BreakoutCanvas {
             }
 
             score += bestBrick.hit();
-            scoreStorage.saveHighScore(score);
+            activeStorage.saveHighScore(score);
 
             if (allBricksDestroyed()) {
                 gameState = GameState.VICTORY;
@@ -214,6 +232,8 @@ public class GameEngine extends BreakoutCanvas {
             }
         } else if (code == KeyEvent.VK_R) {
             resetGame();
+        } else if (code == KeyEvent.VK_M) {
+            toggleScoreStorage();
         }
     }
 

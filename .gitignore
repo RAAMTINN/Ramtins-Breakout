@@ -4,3 +4,4 @@ out/
 *.class
 .DS_Store
 Thumbs.db
+highscore.txt

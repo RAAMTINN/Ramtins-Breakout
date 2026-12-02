@@ -52,15 +52,16 @@ public class BreakoutCanvas extends GraphicsProgram {
         }
     }
 
-    public void createEntitiesView(Paddle paddle, Ball ball, List<Brick> bricks, int lives, int score, int highScore) {
+    public void createEntitiesView(Paddle paddle, Ball ball, List<Brick> bricks,
+                                   int lives, int score, int highScore, String storageMode) {
         GRect hudBg = new GRect(0, 0, Constants.CANVAS_WIDTH, Constants.HUD_HEIGHT);
         hudBg.setFilled(true);
         hudBg.setFillColor(new Color(32, 38, 54));
         hudBg.setColor(new Color(60, 70, 95));
         add(hudBg);
 
-        hudLabel = new GLabel(formatHudText(lives, score, highScore), 15, 23);
-        hudLabel.setFont(new Font("SansSerif", Font.BOLD, 15));
+        hudLabel = new GLabel(formatHudText(lives, score, highScore, storageMode), 15, 23);
+        hudLabel.setFont(new Font("SansSerif", Font.BOLD, 14));
         hudLabel.setColor(Color.WHITE);
         add(hudLabel);
 
@@ -93,7 +94,7 @@ public class BreakoutCanvas extends GraphicsProgram {
     }
 
     public void render(Paddle paddle, Ball ball, List<Brick> bricks,
-                       int lives, int score, int highScore, GameState state) {
+                       int lives, int score, int highScore, String storageMode, GameState state) {
         if (paddleRect != null) {
             paddleRect.setLocation(paddle.getX(), paddle.getY());
         }
@@ -116,11 +117,15 @@ public class BreakoutCanvas extends GraphicsProgram {
             }
         }
         if (hudLabel != null) {
-            hudLabel.setLabel(formatHudText(lives, score, highScore));
+            hudLabel.setLabel(formatHudText(lives, score, highScore, storageMode));
         }
         updateStatusMessage(state, score);
     }
 
+    private String formatHudText(int lives, int score, int highScore, String storageMode) {
+        return String.format("Lives: %d  |  Score: %d  |  High: %d  |  Storage [M]: %s",
+                lives, score, highScore, storageMode);
+    }
     private void updateStatusMessage(GameState state, int score) {
         if (statusLabel == null) return;
 
